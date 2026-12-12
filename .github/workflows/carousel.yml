@@ -5,6 +5,13 @@ on:
     # Monday 09:15 Dublin: 09:15 UTC in winter (GMT), 08:15 UTC in summer (IST). The script checks the Dublin hour and day.
     - cron: '15 8 * * 1'
     - cron: '15 9 * * 1'
+    # Backups, in case GitHub skips or delays a scheduled run. A backup posts only inside the
+    # carousel window (Monday 09:15-13:59 Dublin, lib/gate.js) and only if social/posted.json has
+    # no carousel for today, so at most one carousel goes out; the rest stop at the gate step.
+    - cron: '45 8 * * 1'
+    - cron: '45 9 * * 1'
+    - cron: '15 10 * * 1'
+    - cron: '15 11 * * 1'
   workflow_dispatch:
     inputs:
       dry_run:
