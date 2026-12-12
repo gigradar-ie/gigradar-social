@@ -1,0 +1,100 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const s = require('../lib/select');
+
+const g = (n, v, iso, time, extra = {}) => ({ n, v, iso, time, genres: ['rock'], status: 'onsale', ...extra });
+
+test('Dublin date and hour across the clock changes', () => {
+  assert.deepStrictEqual(s.dublinNow(new Date('2026-12-14T17:15:00Z')), { date: '2026-12-14', hour: 17, minute: 15, weekday: 'Mon' });
+  assert.deepStrictEqual(s.dublinNow(new Date('2026-07-06T16:15:00Z')), { date: '2026-07-06', hour: 17, minute: 15, weekday: 'Mon' });
+  // 23:30 UTC in summer is already the next day in Dublin
+  assert.strictEqual(s.dublinNow(new Date('2026-07-06T23:30:00Z')).date, '2026-07-07');
+  // the morning of the March change (clocks go forward 01:00 UTC on 29 Mar 2026)
+  assert.strictEqual(s.dublinNow(new Date('2026-03-29T08:15:00Z')).hour, 9);
+  assert.strictEqual(s.dublinNow(new Date('2026-03-28T08:15:00Z')).hour, 8);
+  assert.strictEqual(s.dublinNow(new Date('2026-10-25T08:15:00Z')).hour, 8);
+});
+
+test('week runs from today to Sunday', () => {
+  assert.deepStrictEqual(s.weekDates('2026-12-14'), ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+  assert.deepStrictEqual(s.weekDates('2026-12-19'), ['2026-12-19', '2026-12-20']);
+  assert.deepStrictEqual(s.weekDates('2026-12-20'), ['2026-12-20']);
+  assert.strictEqual(s.addDays('2026-12-31', 1), '2027-01-01');
+});
+
+test('filters: genres theatre/comedy/panto and statuses cancelled/rescheduled/offsale are skipped, no status kept', () => {
+  assert.strictEqual(s.showable(g('A', 'V', 'x', '20:00')), true);
+  for (const genre of ['theatre', 'Comedy', 'panto']) assert.strictEqual(s.showable(g('A', 'V', 'x', '', { genres: ['rock', genre] })), false, genre);
+  for (const status of ['cancelled', 'rescheduled', 'offsale', 'Cancelled']) assert.strictEqual(s.showable(g('A', 'V', 'x', '', { status })), false, status);
+  assert.strictEqual(s.showable(g('A', 'V', 'x', '', { status: undefined })), true);
+  assert.strictEqual(s.showable(g('A', 'V', 'x', '', { genres: undefined })), true);
+  assert.strictEqual(s.showable(g('', 'V', 'x', '')), false);
+});
+
+test('venue names drop ", Dublin"', () => {
+  assert.strictEqual(s.venueName("Arthur's, Dublin"), "Arthur's");
+  assert.strictEqual(s.venueName('Vicar Street, Dublin 8'), 'Vicar Street');
+  assert.strictEqual(s.venueName('3Olympia Theatre'), '3Olympia Theatre');
+});
+
+test('times: unpadded and after-midnight sort right, no time last', () => {
+  const list = s.gigsOn([g('Late', 'A', 'd', '00:30'), g('Early', 'B', 'd', '8:00'), g('None', 'C', 'd', ''), g('Mid', 'D', 'd', '20:00')], 'd');
+  assert.deepStrictEqual(list.map((x) => x.n), ['Early', 'Mid', 'Late', 'None']);
+});
+
+test('one row per act and venue, keeping the timed one', () => {
+  const list = s.gigsOn([g('A', 'V', 'd', ''), g('a', 'V, Dublin', 'd', '20:00'), g('A', 'W', 'd', '21:00')], 'd');
+  assert.strictEqual(list.length, 2);
+  assert.strictEqual(list.find((x) => x.v.startsWith('V')).time, '20:00');
+});
+
+test('fair venue mix: no venue twice while other venues wait', () => {
+  const rows = [];
+  for (let i = 0; i < 6; i++) rows.push(g(`Big${i}`, 'Big Venue', 'd', `19:0${i}`));
+  for (const v of ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']) rows.push(g(`Act ${v}`, v, 'd', '21:00'));
+  const pick = s.pickFair(s.gigsOn(rows, 'd'), 8, 'd');
+  assert.strictEqual(pick.length, 8);
+  assert.strictEqual(new Set(pick.map((x) => x.v)).size, 8);
+  // with only two venues, places are still filled
+  const two = s.pickFair(s.gigsOn(rows.slice(0, 7), 'd'), 5, 'd');
+  assert.strictEqual(two.length, 5);
+});
+
+test('fair venue mix: the order changes with the date, the same date gives the same pick', () => {
+  const rows = [];
+  for (let i = 0; i < 12; i++) rows.push(g(`Act${i}`, `Venue${i}`, 'd', '20:00'));
+  const list = s.gigsOn(rows, 'd');
+  const a = s.pickFair(list, 8, '2026-12-14').map((x) => x.n).join();
+  assert.strictEqual(s.pickFair(list, 8, '2026-12-14').map((x) => x.n).join(), a);
+  const days = new Set(['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].map((d) => s.pickFair(list, 8, d).map((x) => x.n).join()));
+  assert.ok(days.size > 1);
+});
+
+test('Story: fewer than 3 gigs gives none, otherwise up to 8', () => {
+  assert.strictEqual(s.storyPick([g('A', 'V', 'd', ''), g('B', 'W', 'd', '')], 'd'), null);
+  const many = Array.from({ length: 12 }, (_, i) => g(`A${i}`, `V${i}`, 'd', '20:00'));
+  const st = s.storyPick(many, 'd');
+  assert.strictEqual(st.gigs.length, 8);
+  assert.strictEqual(st.total, 12);
+  // skipped rows do not count towards the 3
+  assert.strictEqual(s.storyPick([g('A', 'V', 'd', ''), g('B', 'W', 'd', ''), g('C', 'X', 'd', '', { status: 'cancelled' })], 'd'), null);
+});
+
+test('carousel: empty nights left out, at most 9 nights, totals over the week', () => {
+  const rows = [g('A', 'V', '2026-12-14', '20:00'), g('B', 'W', '2026-12-16', '20:00'), g('C', 'V', '2026-12-16', '21:00'), g('Old', 'V', '2026-12-13', '20:00'), g('Next', 'V', '2026-12-21', '20:00')];
+  const wk = s.weekPick(rows, '2026-12-14');
+  assert.deepStrictEqual(wk.nights.map((n) => n.date), ['2026-12-14', '2026-12-16']);
+  assert.strictEqual(wk.total, 3);
+  assert.strictEqual(wk.venues, 2);
+  assert.strictEqual(wk.to, '2026-12-20');
+  const capped = s.weekPick(rows, '2026-12-14', { maxSlides: 2 });
+  assert.strictEqual(capped.nights.length, 1);
+});
+
+test('gigs.json must be recent', () => {
+  assert.doesNotThrow(() => s.checkFresh({ fetched: '2026-12-12', gigs: [] }, '2026-12-14'));
+  assert.throws(() => s.checkFresh({ fetched: '2026-12-11', gigs: [] }, '2026-12-14'), /more than 2 days/);
+  assert.throws(() => s.checkFresh({ gigs: [] }, '2026-12-14'), /no fetched date/);
+  assert.throws(() => s.checkFresh({ fetched: '2026-12-14' }, '2026-12-14'), /no gig list/);
+});

@@ -1,0 +1,64 @@
+name: Nightly Story
+
+on:
+  schedule:
+    # 17:15 Dublin: 17:15 UTC in winter (GMT), 16:15 UTC in summer (IST). The script checks the Dublin hour.
+    - cron: '15 16 * * *'
+    - cron: '15 17 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run (render and host the images, post nothing)
+        type: boolean
+        default: true
+
+# Posting happens only when the repo variable IG_POSTING_ENABLED is exactly "true" and this is not a manual dry run.
+permissions:
+  contents: write   # commit the images and social/posted.json
+  pages: write      # ask for a Pages build
+
+concurrency:
+  group: social     # never two posting runs at once; the second sees the first's posted.json
+  cancel-in-progress: false
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # GitHub's own actions only, pinned to exact commits
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # cheap check first: outside the Dublin-time window, or already posted, the run stops here
+      - name: Anything to do?
+        id: gate
+        env:
+          IG_POSTING_ENABLED: ${{ vars.IG_POSTING_ENABLED }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+        run: node bin/gate.js story
+
+      - name: Install
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Check the rules still work
+        if: steps.gate.outputs.go == 'true'
+        run: npm test
+
+      - name: Render, host and post
+        if: steps.gate.outputs.go == 'true'
+        env:
+          IG_POSTING_ENABLED: ${{ vars.IG_POSTING_ENABLED }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          IG_PAGE_TOKEN: ${{ secrets.IG_PAGE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node bin/story.js

@@ -1,0 +1,9 @@
+{
+  "_readme": "Verified Instagram handles only: open the account and check it is the right act or venue before adding it. Never guess. Names must match the act (n) or venue (v, without ', Dublin') in gigs.json exactly; case and accents are ignored. Entries under _examples are ignored.",
+  "_examples": {
+    "acts": { "Example Band": "@examplebandofficial" },
+    "venues": { "Example Venue": "@examplevenuedublin", "Another Venue": "@anothervenue" }
+  },
+  "acts": {},
+  "venues": {}
+}
