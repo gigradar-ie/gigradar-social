@@ -27,8 +27,8 @@ test('odd venue names: leading digits, ALL CAPS, sponsor prefix; mapped ones are
   assert.strictEqual(names.oddVenue('Vicar Street'), null);
   assert.strictEqual(names.oddVenue('The Academy'), null);
   const map = names.loadVenues();
-  const odd = names.oddVenues(map, [{ v: '3Olympia Theatre, Dublin' }, { v: '3Arena, Dublin' }, { v: '3Arena' }, { v: 'Vicar Street' }]);
-  assert.deepStrictEqual(odd, [{ name: '3Arena', why: 'leading digits' }]);
+  const odd = names.oddVenues(map, [{ v: '3Olympia Theatre, Dublin' }, { v: '3Arena, Dublin' }, { v: '9Lives Bar, Dublin' }, { v: '9Lives Bar' }, { v: 'Vicar Street' }]);
+  assert.deepStrictEqual(odd, [{ name: '9Lives Bar', why: 'leading digits' }]);   // 3Olympia and 3Arena are in venues.json
 });
 
 test('titles: tails repeating the venue, a date or Live/Tour are dropped', () => {
