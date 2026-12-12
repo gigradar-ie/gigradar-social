@@ -60,3 +60,35 @@ test('forDisplay: copies, with display venue and title', () => {
   assert.strictEqual(g.title, 'Act');
   assert.strictEqual(src[0].v, 'Whelans, Dublin');
 });
+
+test('title rules do not over-reach', () => {
+  const t = (n, v = 'X') => names.displayTitle(n, [v]);
+  assert.strictEqual(t('The Doors 2026'), 'The Doors 2026');
+  assert.strictEqual(t('Red Door 10'), 'Red Door 10');
+  assert.strictEqual(t('Band - 10th Anniversary'), 'Band - 10th Anniversary');
+  assert.strictEqual(t('Band - Mid-May Show'), 'Band - Mid-May Show');
+  assert.strictEqual(t('Band - Sun Kil Moon', 'Whelan\'s'), 'Band - Sun Kil Moon');
+  assert.strictEqual(t('Band - Club', "The Workman's Club"), 'Band - Club');
+  assert.strictEqual(t('Band - Workmans Club', "The Workman's Club"), 'Band');
+  assert.strictEqual(t('Band - 12-14 May'), 'Band');
+  assert.strictEqual(t('Act - Doors 8pm - Whelans', "Whelan's"), 'Act');
+  assert.strictEqual(t('Act (Doors: 7:30pm)'), 'Act');
+  assert.strictEqual(t('Act - Doors 8pm 🎸'), 'Act');
+  assert.strictEqual(t('Act Name - 🔥'), 'Act Name');
+  assert.strictEqual(t('Act 🇮🇪 👍🏽'), 'Act');
+  assert.strictEqual(names.displayTitle(undefined), '');
+});
+
+test('"with guests" short form handles punctuation and brackets', () => {
+  assert.strictEqual(names.shortTitle('Band, with special guest X'), 'Band');
+  assert.strictEqual(names.shortTitle('Band - with guests X'), 'Band');
+  assert.strictEqual(names.shortTitle('Band (with special guest X)'), 'Band');
+  assert.strictEqual(names.shortTitle('Band with very special guest X'), 'Band');
+  assert.strictEqual(names.shortTitle('Band '), null);
+});
+
+test('odd venue checks trim and see accented capitals', () => {
+  assert.strictEqual(names.oddVenue('  3Arena'), 'leading digits');
+  assert.strictEqual(names.oddVenue('Éire Óg'), null);
+  assert.strictEqual(names.oddVenue('ÉIRE ÓG'), 'ALL CAPS');
+});
