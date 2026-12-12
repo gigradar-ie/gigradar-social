@@ -1,0 +1,8 @@
+{
+  "_readme": "Raw venue name (as in gigs.json, without ', Dublin'; case and accents ignored) -> the name shown on the images. A name mapped to itself just stops it being reported as odd. Venues are matched on the shown name for handles.json and for the one-gig-per-venue mix.",
+  "names": {
+    "3Olympia Theatre": "Olympia Theatre",
+    "Whelans": "Whelan's",
+    "Upstairs At Whelans": "Upstairs at Whelan's"
+  }
+}

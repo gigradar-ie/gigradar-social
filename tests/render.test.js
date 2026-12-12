@@ -17,8 +17,8 @@ test('images: right size, JPEG, under 8 MB, fonts loaded, tag spots inside the i
   const gigs = Array.from({ length: 8 }, (_, i) => gig(i, { n: i === 0 ? 'Café Ünïcödé 🎸 & <Friends>' : gig(i).n }));
   const shots = await render.shoot([
     { html: render.coverHtml({ from: '2026-12-14', to: '2026-12-20', total: 70, venues: 19 }), size: 'feed', file: path.join(dir, 'c.jpg') },
-    { html: render.nightHtml({ date: '2026-12-14', total: 20, gigs }, 2, 8), size: 'feed', file: path.join(dir, 'n.jpg') },
-    { html: render.storyHtml({ date: '2026-12-14', total: 20, gigs }), size: 'story', file: path.join(dir, 's.jpg') },
+    { size: 'feed', file: path.join(dir, 'n.jpg'), variants: [8, 7, 6].map((k) => ({ html: render.nightHtml({ date: '2026-12-14', total: 20, gigs: gigs.slice(0, k) }, 2, 8), gigs: gigs.slice(0, k) })) },
+    { size: 'story', file: path.join(dir, 's.jpg'), variants: [8, 7, 6].map((k) => ({ html: render.storyHtml({ date: '2026-12-14', total: 20, gigs: gigs.slice(0, k) }), gigs: gigs.slice(0, k) })).concat([{ html: render.storyHtml({ date: '2026-12-14', total: 20, gigs }), gigs, oneLine: true }]) },
   ]);
   for (const s of shots) {
     const buf = fs.readFileSync(s.file);
@@ -34,6 +34,40 @@ test('images: right size, JPEG, under 8 MB, fonts loaded, tag spots inside the i
     const want = path.basename(s.file) === 's.jpg' ? render.SIZES.story : render.SIZES.feed;
     assert.deepStrictEqual(dims, { w: want.width, h: want.height });
   }
-  assert.strictEqual(shots[1].spots.acts.length, 8);
+  assert.strictEqual(shots[1].spots.acts.length, shots[1].gigs.length);
+  assert.ok(shots[1].extent.bottom <= render.SAFE.feed.bottom);
   for (const p of [...shots[1].spots.acts, ...shots[1].spots.venues]) assert.ok(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1);
+});
+
+test('Story: a very long act name and a sponsor-prefixed venue stay inside the safe zone (y 250..1670)', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const names = require('../lib/names');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 's-'));
+  const long = 'The Extraordinarily Long Named Orchestra of Wandering Saxophonists and Friends Reunited with special guests The Other Very Long Band Name - Live at Bord Gáis Energy Theatre - Saturday 12th December';
+  const raw = Array.from({ length: 8 }, (_, i) => ({
+    n: i % 2 ? long : `Act ${i}`, v: i % 3 ? 'Bord Gáis Energy Theatre, Dublin' : `Heineken Presents The Venue ${i}, Dublin`, time: '20:00', iso: '2026-12-14',
+  }));
+  const gigs = names.forDisplay(names.loadVenues(), raw);
+  assert.ok(!gigs[1].title.includes('Saturday'));   // the venue/date tails went
+  const variants = [8, 7, 6].map((n) => ({ html: render.storyHtml({ date: '2026-12-14', total: 12, gigs: gigs.slice(0, n) }), gigs: gigs.slice(0, n) }));
+  const [shot] = await render.shoot([{ size: 'story', file: path.join(dir, 's.jpg'), variants }]);
+  assert.ok(shot.extent.top >= render.SAFE.story.top, `text starts at ${shot.extent.top}`);
+  assert.ok(shot.extent.bottom <= render.SAFE.story.bottom, `text ends at ${shot.extent.bottom}`);
+  assert.ok(shot.extent.right <= render.SAFE.story.right);
+  assert.ok(shot.gigs.length >= 6 && shot.gigs.length <= 8);
+  assert.ok(names.oddVenue('Heineken Presents The Venue 1'));
+});
+
+test('a Story that cannot fit even with the fewest acts fails instead of drawing under Instagram\'s controls', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f-'));
+  const huge = render.storyHtml({ date: '2026-12-14', total: 30, gigs: [] }).replace('</div></body>', '<div style="position:absolute;top:1700px;left:100px">late text</div></div></body>');
+  await assert.rejects(render.shoot([{ size: 'story', file: path.join(dir, 'x.jpg'), variants: [{ html: huge, gigs: [] }] }]), /does not fit inside y=250..1670/);
+});
+
+test('last resort: names kept to one line when wrapped names never fit', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'o-'));
+  const gigs = Array.from({ length: 8 }, (_, i) => gig(i, { n: 'An act name that is far too long to fit on even two lines of the image at all, and then goes on and on and on for a long time' }));
+  const html = render.nightHtml({ date: '2026-12-14', total: 8, gigs }, 2, 8);
+  const [shot] = await render.shoot([{ size: 'feed', file: path.join(dir, 'o.jpg'), variants: [{ html, gigs }, { html, gigs, oneLine: true }] }]);
+  assert.strictEqual(shot.gigs.length, 8);
+  assert.ok(shot.extent.bottom <= render.SAFE.feed.bottom);
 });
