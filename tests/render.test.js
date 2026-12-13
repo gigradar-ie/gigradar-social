@@ -93,3 +93,19 @@ test('Story with every act shown renders inside the safe zone', { skip: !browser
   const [shot] = await render.shoot([{ size: 'story', file: path.join(dir, 'z.jpg'), variants: [{ html: render.storyHtml({ date: '2026-12-14', total: 6, gigs }), gigs }] }]);
   assert.ok(shot.extent.bottom <= render.SAFE.story.bottom);
 });
+
+test('carousel cover across a month change and a ~70-character tip slide stay inside the safe zone', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'r-'));
+  const long = 'Tonight, Tomorrow, This weekend – one tap away at gigradar.ie, always!';   // 70 characters
+  const shots = await render.shoot([
+    { html: render.coverHtml({ from: '2026-12-28', to: '2027-01-03', total: 312, venues: 48 }), size: 'feed', file: path.join(dir, 'c.jpg') },
+    { size: 'feed', file: path.join(dir, 't.jpg'), variants: render.tipVariants(long) },
+    { size: 'feed', file: path.join(dir, 't2.jpg'), variants: render.tipVariants('Share your planner as a Christmas wish list') },
+  ]);
+  const safe = render.SAFE.feed;
+  for (const s of shots) {
+    assert.ok(s.extent.top >= safe.top && s.extent.bottom <= safe.bottom, `${path.basename(s.file)} y ${s.extent.top}..${s.extent.bottom}`);
+    assert.ok(s.extent.left >= safe.left && s.extent.right <= safe.right, `${path.basename(s.file)} x ${s.extent.left}..${s.extent.right}`);
+    assert.deepStrictEqual(s.gigs, []);
+  }
+});

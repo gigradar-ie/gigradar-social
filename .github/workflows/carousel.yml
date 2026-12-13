@@ -2,16 +2,19 @@ name: Weekly carousel
 
 on:
   schedule:
-    # Monday 09:15 Dublin: 09:15 UTC in winter (GMT), 08:15 UTC in summer (IST). The script checks the Dublin hour and day.
-    - cron: '15 8 * * 1'
-    - cron: '15 9 * * 1'
-    # Backups, in case GitHub skips or delays a scheduled run. A backup posts only inside the
-    # carousel window (Monday 09:15-13:59 Dublin, lib/gate.js) and only if social/posted.json has
-    # no carousel for today, so at most one carousel goes out; the rest stop at the gate step.
-    - cron: '45 8 * * 1'
-    - cron: '45 9 * * 1'
-    - cron: '15 10 * * 1'
-    - cron: '15 11 * * 1'
+    # Saturday 10:15 Dublin, for the following Monday to Sunday. Dublin is UTC in winter (GMT) and UTC+1 in
+    # summer (IST), so each Dublin time needs two UTC crons; the script checks the Dublin day and hour.
+    - cron: '15 10 * * 6'   # 10:15 Dublin in winter; also the 11:15 backup in summer
+    - cron: '15 9 * * 6'    # 10:15 Dublin in summer
+    # Backups at 10:45, 11:15, 12:15 and 13:15 Dublin, in case GitHub skips or delays a scheduled run. A backup posts
+    # only inside the carousel window (Saturday 10:15-15:59 Dublin, lib/gate.js) and only if social/posted.json has
+    # no carousel for the coming Monday, so at most one carousel goes out; the rest stop at the gate step.
+    # Some backups share a UTC time with another line, so each UTC time is listed once.
+    - cron: '45 10 * * 6'   # 10:45 winter (11:45 in summer, still inside the window)
+    - cron: '45 9 * * 6'    # 10:45 summer
+    - cron: '15 11 * * 6'   # 11:15 winter, 12:15 summer
+    - cron: '15 12 * * 6'   # 12:15 winter, 13:15 summer
+    - cron: '15 13 * * 6'   # 13:15 winter (14:15 in summer, still inside the window)
   workflow_dispatch:
     inputs:
       dry_run:

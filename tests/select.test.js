@@ -16,11 +16,22 @@ test('Dublin date and hour across the clock changes', () => {
   assert.strictEqual(s.dublinNow(new Date('2026-10-25T08:15:00Z')).hour, 8);
 });
 
-test('week runs from today to Sunday', () => {
+test('the carousel week is the next Monday to Sunday, from any day (a Monday picks the one after)', () => {
+  assert.strictEqual(s.nextMonday('2026-12-19'), '2026-12-21');   // Saturday
+  assert.strictEqual(s.nextMonday('2026-12-20'), '2026-12-21');   // Sunday
+  assert.strictEqual(s.nextMonday('2026-12-14'), '2026-12-21');   // Monday
+  assert.strictEqual(s.nextMonday('2026-12-31'), '2027-01-04');   // across the year
   assert.deepStrictEqual(s.weekDates('2026-12-14'), ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
-  assert.deepStrictEqual(s.weekDates('2026-12-19'), ['2026-12-19', '2026-12-20']);
-  assert.deepStrictEqual(s.weekDates('2026-12-20'), ['2026-12-20']);
+  assert.throws(() => s.weekDates('2026-12-19'), /not a Monday/);
   assert.strictEqual(s.addDays('2026-12-31', 1), '2027-01-01');
+});
+
+test('ISO week numbers', () => {
+  assert.strictEqual(s.isoWeek('2026-12-21'), 52);
+  assert.strictEqual(s.isoWeek('2026-12-28'), 53);   // 2026 starts on a Thursday: 53 weeks
+  assert.strictEqual(s.isoWeek('2027-01-04'), 1);
+  assert.strictEqual(s.isoWeek('2027-01-03'), 53);   // a Sunday still in 2026's last week
+  assert.strictEqual(s.isoWeek('2025-12-29'), 1);    // a Monday already in 2026's week 1
 });
 
 test('filters: genres theatre/comedy/panto and statuses cancelled/rescheduled/offsale are skipped, no status kept', () => {
@@ -81,15 +92,24 @@ test('Story: fewer than 3 gigs gives none, otherwise up to 8', () => {
   assert.strictEqual(s.storyPick([g('A', 'V', 'd', ''), g('B', 'W', 'd', ''), g('C', 'X', 'd', '', { status: 'cancelled' })], 'd'), null);
 });
 
-test('carousel: empty nights left out, at most 9 nights, totals over the week', () => {
-  const rows = [g('A', 'V', '2026-12-14', '20:00'), g('B', 'W', '2026-12-16', '20:00'), g('C', 'V', '2026-12-16', '21:00'), g('Old', 'V', '2026-12-13', '20:00'), g('Next', 'V', '2026-12-21', '20:00')];
-  const wk = s.weekPick(rows, '2026-12-14');
+test('carousel: next Monday to Sunday, empty nights left out, totals over the week', () => {
+  const rows = [g('A', 'V', '2026-12-14', '20:00'), g('B', 'W', '2026-12-16', '20:00'), g('C', 'V', '2026-12-16', '21:00'), g('Sat', 'V', '2026-12-12', '20:00'), g('Next', 'V', '2026-12-21', '20:00')];
+  const wk = s.weekPick(rows, '2026-12-12');   // run on Saturday 12 Dec: covers 14-20 Dec
   assert.deepStrictEqual(wk.nights.map((n) => n.date), ['2026-12-14', '2026-12-16']);
   assert.strictEqual(wk.total, 3);
   assert.strictEqual(wk.venues, 2);
+  assert.strictEqual(wk.from, '2026-12-14');
   assert.strictEqual(wk.to, '2026-12-20');
-  const capped = s.weekPick(rows, '2026-12-14', { maxSlides: 2 });
-  assert.strictEqual(capped.nights.length, 1);
+  assert.deepStrictEqual(s.weekPick(rows, '2026-12-14').nights.map((n) => n.date), ['2026-12-21']);   // a Monday run: the week after
+});
+
+test('carousel: at most 10 slides; the tip slide takes the place of the last night', () => {
+  const rows = ['14', '15', '16', '17', '18', '19', '20'].map((d) => g('A' + d, 'V', `2026-12-${d}`, '20:00'));
+  assert.strictEqual(s.weekPick(rows, '2026-12-12').nights.length, 7);                        // 1 + 7 = 8
+  assert.strictEqual(s.weekPick(rows, '2026-12-12', { extraSlides: 1 }).nights.length, 7);    // 1 + 7 + 1 = 9
+  const tight = s.weekPick(rows, '2026-12-12', { maxSlides: 5, extraSlides: 1 });
+  assert.deepStrictEqual(tight.nights.map((n) => n.date), ['2026-12-14', '2026-12-15', '2026-12-16']);   // 1 + 3 + tip
+  assert.strictEqual(tight.total, 7);   // the cover still counts the whole week
 });
 
 test('gigs.json must be recent', () => {

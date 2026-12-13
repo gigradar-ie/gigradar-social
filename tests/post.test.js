@@ -133,6 +133,14 @@ test('postedToday sees a carousel or a Story already published today (Dublin dat
   assert.match(f2.calls[0].url, /\/U\/stories\?/);
 });
 
+test('carousel account check: a Sunday re-run sees Saturday\'s post for the same week, not last week\'s', async () => {
+  const sat = (d) => fakeFetch([[200, { data: [{ media_type: 'CAROUSEL_ALBUM', timestamp: `${d}T10:20:00+0000` }] }]]);
+  const api = (f) => ig.client({ token: TOKEN, userId: 'U', fetch: f, sleep: noSleep, log: quiet });
+  // run on Sunday 20 Dec, covering 21-27 Dec: anything since Monday 14 Dec counts
+  assert.strictEqual(await api(sat('2026-12-19')).postedToday('carousel', '2026-12-20', '2026-12-14'), true);
+  assert.strictEqual(await api(sat('2026-12-12')).postedToday('carousel', '2026-12-20', '2026-12-14'), false);
+});
+
 test('no token: the client refuses to start', () => {
   assert.throws(() => ig.client({ token: '', userId: 'U' }), /must both be set/);
 });
@@ -163,7 +171,7 @@ test('caption: line, mentions, link, hashtags; under 2,200 characters', () => {
   const t = { acts: new Map([['beoga', 'beogamusic']]), venues: new Map() };
   const week = { total: 70, venues: 19, nights: [{ gigs: [{ n: 'Beoga', v: 'V' }] }] };
   const c = handles.carouselCaption(t, week);
-  assert.match(c, /^This week in Dublin: 70 gigs across 19 venues/);
+  assert.match(c, /^Next week in Dublin: 70 gigs across 19 venues/);
   assert.match(c, /@beogamusic/);
   assert.match(c, /Full listings: gigradar\.ie/);
   assert.match(c, /#DublinGigs #LiveMusicDublin #Dublin$/);
@@ -194,7 +202,16 @@ test('HTML: names are escaped and emoji left out', () => {
   const html = render.nightHtml({ date: '2026-12-14', total: 1, gigs: [{ n: '<script>x</script>', v: 'V', time: '20:00' }] }, 2, 3);
   assert.ok(!html.includes('<script>x'));
   assert.strictEqual(render.dateLabel('2026-12-14'), 'MON 14 DEC');
-  assert.strictEqual(render.rangeLabel('2026-12-28', '2027-01-03'), '28 DEC – 3 JAN');
+  assert.strictEqual(render.rangeLabel('2026-12-14', '2026-12-20'), '14–20 DEC');
+  assert.strictEqual(render.rangeLabel('2026-12-28', '2027-01-03'), '28 DEC – 3 JAN');   // across a month (and year)
+  assert.strictEqual(render.rangeLabel('2027-03-29', '2027-04-04'), '29 MAR – 4 APR');
+  const cover = render.coverHtml({ from: '2026-12-28', to: '2027-01-03', total: 70, venues: 19 });
+  assert.match(cover, /Next week<br>in Dublin/);
+  assert.match(cover, /28 DEC – 3 JAN/);
+  const tip = render.tipHtml('Save gigs & <plan>');
+  assert.match(tip, /GIGRADAR TIP/);
+  assert.match(tip, /Save gigs &amp; &lt;plan&gt;/);
+  assert.match(tip, /gigradar\.ie<\/b>/);
 });
 
 test('Graph errors marked transient, rate limits and "not ready" are retried even as HTTP 400', async () => {
