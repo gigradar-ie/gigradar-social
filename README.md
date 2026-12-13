@@ -5,7 +5,7 @@ Instagram posts for @gigradar.ie, made from the public gig list
 
 | Workflow | When (Dublin time) | What |
 |---|---|---|
-| Nightly Story | every day 08:00 | "Tonight in Dublin", 6 to 8 gigs; none if fewer than 3, or if today's gig list is not out yet |
+| Nightly Story | every day 08:00 | tonight's gigs under a headline picked daily from `social/hooks.json` (never the same two days running; "Tonight in Dublin" if the file is missing or broken), 6 to 8 gigs; none if fewer than 3, or if today's gig list is not out yet |
 | Weekly carousel | Saturday 10:15 | the FOLLOWING Monday to Sunday: cover, one slide per night with gigs, then a tip slide |
 | Tests | each push | `npm test` |
 

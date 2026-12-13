@@ -1,0 +1,11 @@
+{
+  "_help": "Story headlines, one picked a day (lib/hooks.js). text: at most 22 characters, about tonight in Dublin; {day} becomes the weekday (Monday ... Sunday). days: only on these days (Mon Tue Wed Thu Fri Sat Sun). needs: only when every act list the Story might show has at least this many free (price 0) or trad gigs.",
+  "hooks": [
+    { "text": "Tonight in Dublin" },
+    { "text": "Out tonight, Dublin?" },
+    { "text": "Free gigs tonight", "needs": { "free": 2 } },
+    { "text": "Trad tonight in Dublin", "needs": { "trad": 2 } },
+    { "text": "Late one tonight?", "days": ["Fri", "Sat"] },
+    { "text": "{day}'s sorted" }
+  ]
+}
