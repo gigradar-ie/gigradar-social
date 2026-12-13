@@ -5,13 +5,13 @@ Instagram posts for @gigradar.ie, made from the public gig list
 
 | Workflow | When (Dublin time) | What |
 |---|---|---|
-| Nightly Story | every day 17:15 | "Tonight in Dublin", 6 to 8 gigs; none if fewer than 3 |
+| Nightly Story | every day 08:00 | "Tonight in Dublin", 6 to 8 gigs; none if fewer than 3, or if today's gig list is not out yet |
 | Weekly carousel | Saturday 10:15 | the FOLLOWING Monday to Sunday: cover, one slide per night with gigs, then a tip slide |
 | Tests | each push | `npm test` |
 
 Each workflow has crons for summer and winter time, plus backup crons in case GitHub skips or delays a scheduled run
-(Story backups to 20:15, carousel backups at 10:45, 11:15, 12:15 and 13:15). A scheduled run goes ahead only inside its
-Dublin-time window (Story 17:15–20:59, carousel Saturday 10:15–15:59); manual runs skip the window. `social/posted.json`
+(Story backup at 08:30, carousel backups at 10:45, 11:15, 12:15 and 13:15). A scheduled run goes ahead only inside its
+Dublin-time window (Story 08:00–08:59, carousel Saturday 10:15–15:59); manual runs skip the window. `social/posted.json`
 stops a second post: the Story is keyed by its date (`story:2026-12-14`), the carousel by the Monday it covers
 (`carousel:2026-12-21`), so a backup or a manual re-run in the same week stops. A live run also checks the account
 itself for a post of that kind on the run date.

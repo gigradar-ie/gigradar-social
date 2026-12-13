@@ -2,16 +2,15 @@ name: Nightly Story
 
 on:
   schedule:
-    # 17:15 Dublin: 17:15 UTC in winter (GMT), 16:15 UTC in summer (IST). The script checks the Dublin hour.
-    - cron: '15 16 * * *'
-    - cron: '15 17 * * *'
-    # Backups, in case GitHub skips or delays a scheduled run. A backup posts only inside the
-    # Story window (17:15-20:59 Dublin, lib/gate.js) and only if social/posted.json has no Story
-    # for today, so at most one Story goes out; the rest stop at the gate step.
-    - cron: '45 16 * * *'
-    - cron: '45 17 * * *'
-    - cron: '15 18 * * *'
-    - cron: '15 19 * * *'
+    # 08:00 Dublin: 08:00 UTC in winter (GMT), 07:00 UTC in summer (IST). The gate (lib/gate.js) goes ahead only
+    # when the Dublin hour is 08, so in each season the other line stops there (07:00 or 09:00 Dublin).
+    - cron: '0 8 * * *'    # 08:00 Dublin in winter
+    - cron: '0 7 * * *'    # 08:00 Dublin in summer
+    # Backup at 08:30 Dublin, in case GitHub skips or delays a scheduled run. It posts only if social/posted.json
+    # (and, on a live run, the account itself) has no Story for today, so at most one Story goes out a day.
+    - cron: '30 8 * * *'   # 08:30 Dublin in winter
+    - cron: '30 7 * * *'   # 08:30 Dublin in summer
+    # Before posting, the run skips ("skipped: data not fresh") unless gigs.json was made today, Dublin date.
   workflow_dispatch:
     inputs:
       dry_run:

@@ -118,3 +118,11 @@ test('gigs.json must be recent', () => {
   assert.throws(() => s.checkFresh({ gigs: [] }, '2026-12-14'), /no fetched date/);
   assert.throws(() => s.checkFresh({ fetched: '2026-12-14' }, '2026-12-14'), /no gig list/);
 });
+
+test('freshToday: gigs.json counts only if made today (Dublin date)', () => {
+  assert.strictEqual(s.freshToday({ fetched: '2026-12-14', gigs: [] }, '2026-12-14'), true);
+  assert.strictEqual(s.freshToday({ fetched: '2026-12-13', gigs: [] }, '2026-12-14'), false);   // yesterday's run
+  assert.strictEqual(s.freshToday({ fetched: '2026-12-15', gigs: [] }, '2026-12-14'), false);
+  assert.strictEqual(s.freshToday({ gigs: [] }, '2026-12-14'), false);
+  assert.strictEqual(s.freshToday(null, '2026-12-14'), false);
+});
