@@ -71,3 +71,25 @@ test('last resort: names kept to one line when wrapped names never fit', { skip:
   assert.strictEqual(shot.gigs.length, 8);
   assert.ok(shot.extent.bottom <= render.SAFE.feed.bottom);
 });
+
+test('Story footer: "+ N more tonight · Link in bio ↗", and only "Link in bio ↗" when every act is shown', () => {
+  const gigs = Array.from({ length: 6 }, (_, i) => gig(i));
+  const foot = (html) => html.match(/<div class="foot one">[\s\S]*?<\/div>/)[0];
+  const text = (h) => h.replace(/<svg[\s\S]*?<\/svg>/g, ' ↗').replace(/<[^>]+>/g, '').trim();
+  const some = foot(render.storyHtml({ date: '2026-12-14', total: 20, gigs }));
+  assert.strictEqual(text(some), '+ 14 more tonight · Link in bio ↗');
+  assert.match(some, /<b class="site">Link in bio<svg class="ne"/);   // the pink wristband style, arrow drawn in pink
+  assert.ok(!some.includes('gigradar.ie'));
+  const none = foot(render.storyHtml({ date: '2026-12-14', total: 6, gigs }));
+  assert.strictEqual(text(none), 'Link in bio ↗');
+  assert.ok(!/more tonight|Full listings/.test(none));
+  // The feed's night slides keep the address.
+  assert.match(render.nightHtml({ date: '2026-12-14', total: 20, gigs }, 2, 8), /\+ 14 more at <b class="site">gigradar\.ie<\/b>/);
+});
+
+test('Story with every act shown renders inside the safe zone', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'z-'));
+  const gigs = Array.from({ length: 6 }, (_, i) => gig(i, { n: `Act ${i}` }));
+  const [shot] = await render.shoot([{ size: 'story', file: path.join(dir, 'z.jpg'), variants: [{ html: render.storyHtml({ date: '2026-12-14', total: 6, gigs }), gigs }] }]);
+  assert.ok(shot.extent.bottom <= render.SAFE.story.bottom);
+});
