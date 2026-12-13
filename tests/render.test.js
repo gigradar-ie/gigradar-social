@@ -18,7 +18,7 @@ test('images: right size, JPEG, under 8 MB, fonts loaded, tag spots inside the i
   const shots = await render.shoot([
     { html: render.coverHtml({ from: '2026-12-14', to: '2026-12-20', total: 70, venues: 19 }), size: 'feed', file: path.join(dir, 'c.jpg') },
     { size: 'feed', file: path.join(dir, 'n.jpg'), variants: [8, 7, 6].map((k) => ({ html: render.nightHtml({ date: '2026-12-14', total: 20, gigs: gigs.slice(0, k) }, 2, 8), gigs: gigs.slice(0, k) })) },
-    { size: 'story', file: path.join(dir, 's.jpg'), variants: [8, 7, 6].map((k) => ({ html: render.storyHtml({ date: '2026-12-14', total: 20, gigs: gigs.slice(0, k) }), gigs: gigs.slice(0, k) })).concat([{ html: render.storyHtml({ date: '2026-12-14', total: 20, gigs }), gigs, oneLine: true }]) },
+    { size: 'story', file: path.join(dir, 's.jpg'), variants: require('../lib/run').storyVariants({ date: '2026-12-14', total: 20, gigs, all: gigs }) },
   ]);
   for (const s of shots) {
     const buf = fs.readFileSync(s.file);
@@ -39,7 +39,7 @@ test('images: right size, JPEG, under 8 MB, fonts loaded, tag spots inside the i
   for (const p of [...shots[1].spots.acts, ...shots[1].spots.venues]) assert.ok(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1);
 });
 
-test('Story: a very long act name and a sponsor-prefixed venue stay inside the safe zone (y 250..1670)', { skip: !browserOk && 'no Playwright browser' }, async () => {
+test('Story: a very long act name and a sponsor-prefixed venue stay inside the safe zone (y 250..1520)', { skip: !browserOk && 'no Playwright browser' }, async () => {
   const names = require('../lib/names');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 's-'));
   const long = 'The Extraordinarily Long Named Orchestra of Wandering Saxophonists and Friends Reunited with special guests The Other Very Long Band Name - Live at Bord Gáis Energy Theatre - Saturday 12th December';
@@ -60,7 +60,7 @@ test('Story: a very long act name and a sponsor-prefixed venue stay inside the s
 test('a Story that cannot fit even with the fewest acts fails instead of drawing under Instagram\'s controls', { skip: !browserOk && 'no Playwright browser' }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f-'));
   const huge = render.storyHtml({ date: '2026-12-14', total: 30, gigs: [] }).replace('</div></body>', '<div style="position:absolute;top:1700px;left:100px">late text</div></div></body>');
-  await assert.rejects(render.shoot([{ size: 'story', file: path.join(dir, 'x.jpg'), variants: [{ html: huge, gigs: [] }] }]), /does not fit inside y=250..1670/);
+  await assert.rejects(render.shoot([{ size: 'story', file: path.join(dir, 'x.jpg'), variants: [{ html: huge, gigs: [] }] }]), /does not fit inside y=250..1520/);
 });
 
 test('last resort: names kept to one line when wrapped names never fit', { skip: !browserOk && 'no Playwright browser' }, async () => {
@@ -108,4 +108,44 @@ test('carousel cover across a month change and a ~70-character tip slide stay in
     assert.ok(s.extent.left >= safe.left && s.extent.right <= safe.right, `${path.basename(s.file)} x ${s.extent.left}..${s.extent.right}`);
     assert.deepStrictEqual(s.gigs, []);
   }
+});
+
+test('Story footer baseline sits at least 400px above the bottom, clear of the reply bar', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch();
+  try {
+    const gigs = Array.from({ length: 6 }, (_, i) => gig(i, { n: `Act ${i}` }));
+    for (const total of [20, 6]) {
+      const page = await browser.newPage({ viewport: render.SIZES.story });
+      await page.setContent(render.storyHtml({ date: '2026-12-14', total, gigs }));
+      await page.evaluate(() => document.fonts.ready);
+      const baseline = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        document.querySelector('.foot.one span').appendChild(probe);
+        return probe.getBoundingClientRect().top;
+      });
+      assert.ok(render.SIZES.story.height - baseline >= 400, `footer baseline only ${render.SIZES.story.height - baseline}px from the bottom`);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('a full Story drops an act rather than push the footer under the reply bar', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b-'));
+  const gigs = Array.from({ length: 8 }, (_, i) => gig(i, { n: `Act number ${i}` }));
+  const variants = [8, 7, 6].map((k) => ({ html: render.storyHtml({ date: '2026-12-14', total: 20, gigs: gigs.slice(0, k) }), gigs: gigs.slice(0, k) }));
+  const [shot] = await render.shoot([{ size: 'story', file: path.join(dir, 'b.jpg'), variants }]);
+  assert.ok(render.SAFE.story.bottom <= 1520);
+  assert.ok(shot.extent.bottom <= 1520, `text ends at ${shot.extent.bottom}`);
+});
+
+test('Story tries: 8, 7, 6 wrapped, then 8, 7, 6 on one line; long names land on a one-line try that fits', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const { storyVariants } = require('../lib/run');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'l-'));
+  const gigs = Array.from({ length: 8 }, (_, i) => gig(i, { v: `Bord Gáis Energy Theatre ${i}, Dublin` }));
+  const vs = storyVariants({ date: '2026-12-14', total: 20, gigs, all: gigs });
+  assert.deepStrictEqual(vs.map((v) => `${v.gigs.length}${v.oneLine ? 'o' : ''}`), ['8', '7', '6', '8o', '7o', '6o']);
+  const [shot] = await render.shoot([{ size: 'story', file: path.join(dir, 'l.jpg'), variants: vs }]);
+  assert.ok(shot.extent.bottom <= 1520, `text ends at ${shot.extent.bottom}`);
 });
