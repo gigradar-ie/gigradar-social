@@ -171,7 +171,7 @@ test('caption: line, mentions, link, hashtags; under 2,200 characters', () => {
   const t = { acts: new Map([['beoga', 'beogamusic']]), venues: new Map() };
   const week = { total: 70, venues: 19, nights: [{ gigs: [{ n: 'Beoga', v: 'V' }] }] };
   const c = handles.carouselCaption(t, week);
-  assert.match(c, /^Next week in Dublin: 70 gigs across 19 venues/);
+  assert.match(c, /^Week ahead in Dublin: 70 gigs across 19 venues/);
   assert.match(c, /@beogamusic/);
   assert.match(c, /Full listings: gigradar\.ie/);
   assert.match(c, /#DublinGigs #LiveMusicDublin #Dublin$/);
@@ -206,7 +206,7 @@ test('HTML: names are escaped and emoji left out', () => {
   assert.strictEqual(render.rangeLabel('2026-12-28', '2027-01-03'), '28 DEC – 3 JAN');   // across a month (and year)
   assert.strictEqual(render.rangeLabel('2027-03-29', '2027-04-04'), '29 MAR – 4 APR');
   const cover = render.coverHtml({ from: '2026-12-28', to: '2027-01-03', total: 70, venues: 19 });
-  assert.match(cover, /Next week<br>in Dublin/);
+  assert.match(cover, /Week ahead<br>in Dublin/);
   assert.match(cover, /28 DEC – 3 JAN/);
   const tip = render.tipHtml('Save gigs & <plan>');
   assert.match(tip, /GIGRADAR TIP/);
