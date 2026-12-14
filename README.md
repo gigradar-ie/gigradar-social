@@ -38,6 +38,26 @@ carousel as one Page post with all the photos and the caption without the @handl
   records `fb-story:<date>` / `fb-carousel:<Monday>` so Facebook is never posted twice.
 - A day when Facebook failed is not retried; the next day's post goes out as normal.
 
+## TikTok drafts (weekly carousel only)
+
+After Instagram (and Facebook), the carousel images go to TikTok as a **draft** photo post (`MEDIA_UPLOAD`): it lands in
+the GigRadar TikTok account's inbox and you tap Post in the app. Nothing is published directly.
+
+- **Switch:** repo variable `TIKTOK_UPLOAD_ENABLED` exactly `true` (and the Instagram run must be live). Off otherwise.
+- **Secrets:** `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` (made by the sign-in below) and
+  `TIKTOK_SECRET_WRITER`: a fine-grained GitHub token for this repo only, permission "Secrets: Read and write".
+- **Why the writer:** TikTok gives a new refresh token on every refresh and the old one stops working at once. Each run
+  saves the new one into `TIKTOK_REFRESH_TOKEN` (`gh secret set`, token on stdin). The workflow's own token cannot
+  write secrets. Without `TIKTOK_SECRET_WRITER` the step does not start, so nothing is used up.
+- **Never fails the run:** a TikTok error is a warning; Instagram has already gone out. `social/posted.json` records
+  `tt-carousel:<Monday>` (publish_id and status) once TikTok has taken the upload, so it is never sent twice.
+- **Images:** TikTok pulls them from `https://gigradar-ie.github.io/gigradar-social/`, which must be a verified URL prefix
+  in the developer portal (URL properties). The signature file sits at the root of this repo.
+- **Sign-in (once, and again if a warning says the refresh token no longer works):** `node bin/tiktok-auth.js` on your own
+  computer, signed in to `gh`. Open the address it prints, approve, paste the address you land on
+  (`https://gigradar.ie/tiktok-callback?code=...`, a "not found" page) and the client secret (hidden). It saves the refresh
+  token to the secret and prints no token.
+
 ## What goes on an image
 
 - Skipped: genres theatre, comedy, panto; status cancelled, rescheduled, offsale. Rows without a status are kept.

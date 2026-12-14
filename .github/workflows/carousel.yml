@@ -73,5 +73,10 @@ jobs:
           FB_POSTING_ENABLED: ${{ vars.FB_POSTING_ENABLED }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          TIKTOK_UPLOAD_ENABLED: ${{ vars.TIKTOK_UPLOAD_ENABLED }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_SECRET_WRITER: ${{ secrets.TIKTOK_SECRET_WRITER }}   # saves TikTok's new refresh token after each refresh
           GITHUB_TOKEN: ${{ github.token }}
         run: node bin/carousel.js
