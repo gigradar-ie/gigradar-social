@@ -2,14 +2,19 @@ name: Nightly Story
 
 on:
   schedule:
-    # 08:00 Dublin: 08:00 UTC in winter (GMT), 07:00 UTC in summer (IST). The gate (lib/gate.js) goes ahead only
-    # when the Dublin hour is 08, so in each season the other line stops there (07:00 or 09:00 Dublin).
-    - cron: '0 8 * * *'    # 08:00 Dublin in winter
-    - cron: '0 7 * * *'    # 08:00 Dublin in summer
-    # Backup at 08:30 Dublin, in case GitHub skips or delays a scheduled run. It posts only if social/posted.json
-    # (and, on a live run, the account itself) has no Story for today, so at most one Story goes out a day.
-    - cron: '30 8 * * *'   # 08:30 Dublin in winter
-    - cron: '30 7 * * *'   # 08:30 Dublin in summer
+    # Four tries inside 08:xx Dublin, off the busy :00/:30 minutes (GitHub delays or drops scheduled runs at busy
+    # times). Dublin is UTC in winter (GMT) and UTC+1 in summer (IST), so each time has a winter and a summer line.
+    # The gate (lib/gate.js) goes ahead only when the Dublin hour is 08, so the other season's lines stop there
+    # (07:xx or 09:xx Dublin). Only the first that finds no Story in social/posted.json (and, on a live run, on the
+    # account itself) posts, so at most one Story goes out a day; the rest stop at the gate step.
+    - cron: '7 8 * * *'    # 08:07 Dublin in winter
+    - cron: '7 7 * * *'    # 08:07 Dublin in summer
+    - cron: '23 8 * * *'   # 08:23 Dublin in winter
+    - cron: '23 7 * * *'   # 08:23 Dublin in summer
+    - cron: '41 8 * * *'   # 08:41 Dublin in winter
+    - cron: '41 7 * * *'   # 08:41 Dublin in summer
+    - cron: '53 8 * * *'   # 08:53 Dublin in winter
+    - cron: '53 7 * * *'   # 08:53 Dublin in summer
     # Before posting, the run skips ("skipped: data not fresh") unless gigs.json was made today, Dublin date.
   workflow_dispatch:
     inputs:

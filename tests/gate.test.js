@@ -6,37 +6,41 @@ const { decide } = require('../lib/gate');
 const sched = { GITHUB_EVENT_NAME: 'schedule' };
 const at = (iso) => new Date(iso);
 
-test('Story guard, winter (GMT): only the 08:00 UTC crons go ahead (08:00 and the 08:30 backup)', () => {
+test('Story guard, winter (GMT): only the 08:xx UTC crons go ahead (08:07, 08:23, 08:41, 08:53)', () => {
   const go = (iso) => decide('story', { when: at(iso), env: sched, posted: {} }).go;
-  assert.strictEqual(go('2026-12-14T08:00:00Z'), true);    // '0 8': 08:00 Dublin
-  assert.strictEqual(go('2026-12-14T08:30:00Z'), true);    // '30 8': the 08:30 backup
-  assert.strictEqual(go('2026-12-14T07:00:00Z'), false);   // '0 7', the summer line: 07:00 Dublin
-  assert.strictEqual(go('2026-12-14T07:30:00Z'), false);   // '30 7': 07:30 Dublin
+  assert.strictEqual(go('2026-12-14T08:07:00Z'), true);    // '7 8': 08:07 Dublin
+  assert.strictEqual(go('2026-12-14T08:23:00Z'), true);    // '23 8'
+  assert.strictEqual(go('2026-12-14T08:41:00Z'), true);    // '41 8'
+  assert.strictEqual(go('2026-12-14T08:53:00Z'), true);    // '53 8'
+  assert.strictEqual(go('2026-12-14T07:07:00Z'), false);   // '7 7', the summer line: 07:07 Dublin
+  assert.strictEqual(go('2026-12-14T07:53:00Z'), false);   // '53 7': 07:53 Dublin
   assert.strictEqual(go('2026-12-14T08:59:00Z'), true);    // a late run still counts until 08:59
   assert.strictEqual(go('2026-12-14T09:00:00Z'), false);
   assert.strictEqual(go('2026-12-14T17:15:00Z'), false);   // the old evening time no longer posts
 });
 
-test('Story guard, summer (IST): only the 07:00 UTC crons go ahead', () => {
+test('Story guard, summer (IST): only the 07:xx UTC crons go ahead', () => {
   const go = (iso) => decide('story', { when: at(iso), env: sched, posted: {} }).go;
-  assert.strictEqual(go('2026-07-06T07:00:00Z'), true);    // '0 7': 08:00 Dublin
-  assert.strictEqual(go('2026-07-06T07:30:00Z'), true);    // '30 7': the 08:30 backup
-  assert.strictEqual(go('2026-07-06T08:00:00Z'), false);   // '0 8', the winter line: 09:00 Dublin
-  assert.strictEqual(go('2026-07-06T08:30:00Z'), false);   // '30 8': 09:30 Dublin
+  assert.strictEqual(go('2026-07-06T07:07:00Z'), true);    // '7 7': 08:07 Dublin
+  assert.strictEqual(go('2026-07-06T07:23:00Z'), true);    // '23 7'
+  assert.strictEqual(go('2026-07-06T07:41:00Z'), true);    // '41 7'
+  assert.strictEqual(go('2026-07-06T07:53:00Z'), true);    // '53 7': 08:53 Dublin
+  assert.strictEqual(go('2026-07-06T08:07:00Z'), false);   // '7 8', the winter line: 09:07 Dublin
+  assert.strictEqual(go('2026-07-06T08:53:00Z'), false);   // '53 8': 09:53 Dublin
   assert.strictEqual(go('2026-07-06T06:59:00Z'), false);
   // the clock-change days: last Sunday of March and of October 2026
-  assert.strictEqual(go('2026-03-29T07:00:00Z'), true);    // first IST morning
-  assert.strictEqual(go('2026-03-29T08:00:00Z'), false);
-  assert.strictEqual(go('2026-10-25T08:00:00Z'), true);    // first GMT morning
-  assert.strictEqual(go('2026-10-25T07:00:00Z'), false);
+  assert.strictEqual(go('2026-03-29T07:07:00Z'), true);    // first IST morning
+  assert.strictEqual(go('2026-03-29T08:07:00Z'), false);
+  assert.strictEqual(go('2026-10-25T08:07:00Z'), true);    // first GMT morning
+  assert.strictEqual(go('2026-10-25T07:53:00Z'), false);
 });
 
-test('Story: one a day, whatever runs (08:00, the 08:30 backup, a manual live run)', () => {
+test('Story: one a day, whatever runs (08:07, a later try, a manual live run)', () => {
   const live = { ...sched, IG_POSTING_ENABLED: 'true' };
   const manual = { GITHUB_EVENT_NAME: 'workflow_dispatch', IG_POSTING_ENABLED: 'true', DRY_RUN_INPUT: 'false' };
   const posted = { 'story:2026-12-14': { id: '1' } };
-  assert.strictEqual(decide('story', { when: at('2026-12-14T08:00:00Z'), env: live, posted: {} }).go, true);
-  assert.strictEqual(decide('story', { when: at('2026-12-14T08:30:00Z'), env: live, posted }).go, false);     // backup after the post
+  assert.strictEqual(decide('story', { when: at('2026-12-14T08:07:00Z'), env: live, posted: {} }).go, true);
+  assert.strictEqual(decide('story', { when: at('2026-12-14T08:23:00Z'), env: live, posted }).go, false);     // later try after the post
   assert.strictEqual(decide('story', { when: at('2026-12-14T12:00:00Z'), env: manual, posted }).go, false);   // manual, same day
   assert.strictEqual(decide('story', { when: at('2026-12-14T23:30:00Z'), env: manual, posted }).go, false);   // still the 14th in Dublin
   assert.strictEqual(decide('story', { when: at('2026-12-15T08:00:00Z'), env: live, posted }).go, true);      // next day
