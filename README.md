@@ -26,6 +26,18 @@ The carousel always covers the next Monday to Sunday after the run date (a run o
   ticked never posts. To stop posting, delete the variable or set it to anything else.
 - Secrets: `IG_PAGE_TOKEN`, `IG_USER_ID`. They are never printed.
 
+## Facebook Page (alongside Instagram)
+
+After Instagram publishes, the same images go to the GigRadar.ie Facebook Page: the Story as a Page Story, the
+carousel as one Page post with all the photos and the caption without the @handles line.
+
+- **Switch:** repo variable `FB_POSTING_ENABLED` exactly `true` (and the Instagram run must be live). Off otherwise.
+- **Secrets:** `FB_PAGE_ID`; `FB_PAGE_TOKEN` is optional (falls back to `IG_PAGE_TOKEN`). The token needs
+  `pages_manage_posts` and `pages_read_engagement` on the Page.
+- **Never fails the run:** a Facebook error is a warning; Instagram has already gone out. `social/posted.json`
+  records `fb-story:<date>` / `fb-carousel:<Monday>` so Facebook is never posted twice.
+- A day when Facebook failed is not retried; the next day's post goes out as normal.
+
 ## What goes on an image
 
 - Skipped: genres theatre, comedy, panto; status cancelled, rescheduled, offsale. Rows without a status are kept.
