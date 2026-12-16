@@ -145,7 +145,25 @@ test('Story tries: 8, 7, 6 wrapped, then 8, 7, 6 on one line; long names land on
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'l-'));
   const gigs = Array.from({ length: 8 }, (_, i) => gig(i, { v: `Bord Gáis Energy Theatre ${i}, Dublin` }));
   const vs = storyVariants({ date: '2026-12-14', total: 20, gigs, all: gigs });
-  assert.deepStrictEqual(vs.map((v) => `${v.gigs.length}${v.oneLine ? 'o' : ''}`), ['8', '7', '6', '8o', '7o', '6o']);
+  const order = ['8', '7', '6', '8o', '7o', '6o'];
+  assert.deepStrictEqual(vs.map((v) => `${v.gigs.length}${v.oneLine ? 'o' : ''}`), [...order, ...order]);
+  assert.deepStrictEqual([...new Set(vs.map((v) => v.title))], ['20 gigs in Dublin tonight', 'Tonight in Dublin']);   // the fallback only after every try
   const [shot] = await render.shoot([{ size: 'story', file: path.join(dir, 'l.jpg'), variants: vs }]);
   assert.ok(shot.extent.bottom <= 1520, `text ends at ${shot.extent.bottom}`);
+});
+
+test('Story headline: the number of gigs tonight, shown plus "+ N more"', () => {
+  assert.strictEqual(render.storyTitle(1), '1 gig in Dublin tonight');
+  assert.strictEqual(render.storyTitle(14), '14 gigs in Dublin tonight');
+  const html = render.storyHtml({ date: '2026-12-16', total: 14, gigs: [gig(1), gig(2), gig(3)] });
+  assert.match(html, /14 gigs in Dublin tonight/);
+  assert.match(html, /\+ 11 more tonight · /);   // the footer is unchanged
+});
+
+test('Story headline fits on one line up to 999 gigs, so "Tonight in Dublin" is never needed', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const { storyVariants } = require('../lib/run');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'h-'));
+  const gigs = Array.from({ length: 8 }, (_, i) => gig(i, { n: `Act ${i}`, v: `Venue ${i}, Dublin` }));
+  const shots = await render.shoot([1, 999].map((total) => ({ size: 'story', file: path.join(dir, `h${total}.jpg`), variants: storyVariants({ date: '2026-12-16', total, gigs, all: gigs }) })));
+  assert.deepStrictEqual(shots.map((s) => s.title), ['1 gig in Dublin tonight', '999 gigs in Dublin tonight']);
 });
