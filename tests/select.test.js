@@ -82,11 +82,12 @@ test('fair venue mix: the order changes with the date, the same date gives the s
   assert.ok(days.size > 1);
 });
 
-test('Story: fewer than 3 gigs gives none, otherwise up to 8', () => {
+test('Story: fewer than 3 gigs gives none, otherwise up to 6 main rows', () => {
   assert.strictEqual(s.storyPick([g('A', 'V', 'd', ''), g('B', 'W', 'd', '')], 'd'), null);
   const many = Array.from({ length: 12 }, (_, i) => g(`A${i}`, `V${i}`, 'd', '20:00'));
   const st = s.storyPick(many, 'd');
-  assert.strictEqual(st.gigs.length, 8);
+  assert.strictEqual(st.gigs.length, 6);
+  assert.strictEqual(st.all.length, 12);
   assert.strictEqual(st.total, 12);
   // skipped rows do not count towards the 3
   assert.strictEqual(s.storyPick([g('A', 'V', 'd', ''), g('B', 'W', 'd', ''), g('C', 'X', 'd', '', { status: 'cancelled' })], 'd'), null);
@@ -125,4 +126,16 @@ test('freshToday: gigs.json counts only if made today (Dublin date)', () => {
   assert.strictEqual(s.freshToday({ fetched: '2026-12-15', gigs: [] }, '2026-12-14'), false);
   assert.strictEqual(s.freshToday({ gigs: [] }, '2026-12-14'), false);
   assert.strictEqual(s.freshToday(null, '2026-12-14'), false);
+});
+
+test('venue sizes: the repo file loads, names match the shown venue (case and accents ignored), unknown is small', () => {
+  const sizes = s.loadSizes();
+  assert.strictEqual(s.sizeOf(sizes, { v: '3Arena, Dublin' }), 'large');
+  assert.strictEqual(s.sizeOf(sizes, { v: 'whelan\'s' }), 'medium');
+  assert.strictEqual(s.sizeOf(sizes, { v: 'Bord Gais Energy Theatre' }), 'large');
+  assert.strictEqual(s.sizeOf(sizes, { v: 'Gaiety Theatre, Dublin' }), 'large');
+  assert.strictEqual(s.sizeOf(sizes, { v: 'The Helix, Dublin' }), 'large');
+  assert.strictEqual(s.sizeOf(sizes, { v: 'The Academy, Dublin' }), 'medium');
+  assert.strictEqual(s.sizeOf(sizes, { v: 'Some Pub, Dublin' }), 'small');
+  assert.strictEqual(s.loadSizes(require('path').join(__dirname, 'no-such-file.json')).size, 0);   // missing file: all small
 });

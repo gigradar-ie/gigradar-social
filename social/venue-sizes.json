@@ -1,0 +1,5 @@
+{
+  "_readme": "Venue sizes for the daily Story, by the name shown on the images (social/venues.json; case and accents ignored). Main rows go to large venues first, then medium, then small. The small print fills with small venues first, then medium, then large. A venue not listed here counts as small.",
+  "large": ["3Arena", "Aviva Stadium", "Croke Park", "Marlay Park", "Malahide Castle", "National Stadium", "Bord Gáis Energy Theatre", "Olympia Theatre", "Vicar Street", "National Concert Hall", "Gaiety Theatre", "The Helix"],
+  "medium": ["The Academy", "The Button Factory", "The Sugar Club", "Whelan's", "The Grand Social", "The Workman's Club", "The Sound House", "Academy 2"]
+}
