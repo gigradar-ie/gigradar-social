@@ -249,3 +249,17 @@ test('Story small print: 29px or more, one line each, long names end in "…", 5
     }
   } finally { await browser.close(); }
 });
+
+test('no start time shows "TBC", sorted last: Story main rows, small print and carousel nights', () => {
+  const noTime = (i) => { const g = mk(i); g.time = i % 2 ? null : ''; return g; };
+  const bigTimes = (html) => [...html.matchAll(/<span class="time"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
+  // main rows: 3 gigs, the first has no time
+  const few = sel.storyPick([noTime(0), mk(1), mk(2)], '2026-12-16', { sizes: SIZES });
+  assert.deepStrictEqual(bigTimes(render.storyHtml(few)), ['18:10', '18:20', 'TBC']);
+  // small print: venues 0-5 take the main rows, so gigs 9 (no time), 10 and 11 (small venues) are left over
+  const p = sel.storyPick([0, 1, 2, 3, 4, 5].map((i) => mk(i)).concat(noTime(9), mk(10, 10), mk(11, 11)), '2026-12-16', { sizes: SIZES });
+  assert.deepStrictEqual(smallLines(render.storyHtml(p)), ['19:40  Act 10 · Venue 10', '19:50  Act 11 · Venue 11', 'TBC  Act 09 · Venue 9']);
+  // carousel: the week after Wednesday 9 December has the 16th in it
+  const { nights } = sel.weekPick([noTime(0), mk(1), mk(2)], '2026-12-09');
+  assert.deepStrictEqual(bigTimes(render.nightHtml(nights[0], 2, 3)), ['18:10', '18:20', 'TBC']);
+});
