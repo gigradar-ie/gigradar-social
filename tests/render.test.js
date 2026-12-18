@@ -263,3 +263,38 @@ test('no start time shows "TBC", sorted last: Story main rows, small print and c
   const { nights } = sel.weekPick([noTime(0), mk(1), mk(2)], '2026-12-09');
   assert.deepStrictEqual(bigTimes(render.nightHtml(nights[0], 2, 3)), ['18:10', '18:20', 'TBC']);
 });
+
+test('carousel cover: N is every gig Monday to Sunday after the filters, not only the ones on the slides', () => {
+  const on = (iso, i, extra = {}) => ({ ...mk(i), iso, ...extra });
+  const gigs = [
+    ...Array.from({ length: 12 }, (_, i) => on('2026-12-21', i)),   // more than the 8 a slide shows
+    on('2026-12-27', 1), on('2026-12-27', 2, { genres: ['comedy'] }), on('2026-12-27', 3, { status: 'cancelled' }),
+    on('2026-12-20', 4), on('2026-12-28', 5),                        // the days either side of the week
+  ];
+  const html = render.coverHtml(sel.weekPick(gigs, '2026-12-19', { extraSlides: 1 }));
+  assert.match(html, /<h1>13 gigs<br>in Dublin<\/h1>/);
+  assert.match(html, />Mon 21 – Sun 27 Dec<\/div>/);
+});
+
+test('carousel cover: the dates stay on one line, full size and inside the safe zone, for every week of 2 years', { skip: !browserOk && 'no Playwright browser' }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: render.SIZES.feed });
+    for (let from = '2026-12-21'; from < '2028-12-31'; from = sel.addDays(from, 7)) {
+      const to = sel.addDays(from, 6);
+      await page.setContent(render.coverHtml({ from, to, total: 312, venues: 48 }));
+      await page.evaluate(() => document.fonts.ready);
+      const m = await page.evaluate(() => {
+        const el = document.querySelector('.cover-strip'), r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        const range = document.createRange(); range.selectNodeContents(el);
+        return { px: cs.fontSize, lines: range.getClientRects().length, left: r.left, right: r.right, textRight: range.getBoundingClientRect().right, h1: getComputedStyle(document.querySelector('h1')).fontSize };
+      });
+      const label = render.rangeLabel(from, to);
+      assert.strictEqual(m.px, '104px'); assert.strictEqual(m.h1, '176px');
+      assert.strictEqual(m.lines, 1, `${label} wraps`);
+      assert.ok(m.left >= render.SAFE.feed.left && m.right <= render.SAFE.feed.right, `${label}: ${m.left}..${m.right}`);
+      assert.ok(m.right - m.textRight >= 44, `${label} runs into the notch`);
+    }
+  } finally { await browser.close(); }
+});

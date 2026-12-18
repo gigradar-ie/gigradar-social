@@ -202,12 +202,14 @@ test('HTML: names are escaped and emoji left out', () => {
   const html = render.nightHtml({ date: '2026-12-14', total: 1, gigs: [{ n: '<script>x</script>', v: 'V', time: '20:00' }] }, 2, 3);
   assert.ok(!html.includes('<script>x'));
   assert.strictEqual(render.dateLabel('2026-12-14'), 'MON 14 DEC');
-  assert.strictEqual(render.rangeLabel('2026-12-14', '2026-12-20'), '14–20 DEC');
-  assert.strictEqual(render.rangeLabel('2026-12-28', '2027-01-03'), '28 DEC – 3 JAN');   // across a month (and year)
-  assert.strictEqual(render.rangeLabel('2027-03-29', '2027-04-04'), '29 MAR – 4 APR');
+  assert.strictEqual(render.rangeLabel('2026-12-14', '2026-12-20'), 'Mon 14 – Sun 20 Dec');
+  assert.strictEqual(render.rangeLabel('2026-12-28', '2027-01-03'), 'Mon 28 Dec – Sun 3 Jan');   // across a month (and year)
+  assert.strictEqual(render.rangeLabel('2027-03-29', '2027-04-04'), 'Mon 29 Mar – Sun 4 Apr');
   const cover = render.coverHtml({ from: '2026-12-28', to: '2027-01-03', total: 70, venues: 19 });
-  assert.match(cover, /Week ahead<br>in Dublin/);
-  assert.match(cover, /28 DEC – 3 JAN/);
+  assert.match(cover, /<h1>70 gigs<br>in Dublin<\/h1>/);
+  assert.ok(!cover.includes('Week ahead'));
+  assert.match(render.coverHtml({ from: '2026-12-21', to: '2026-12-27', total: 1, venues: 1 }), /<h1>1 gig<br>in Dublin<\/h1>/);
+  assert.match(cover, /Mon 28 Dec – Sun 3 Jan/);
   const tip = render.tipHtml('Save gigs & <plan>');
   assert.match(tip, /GIGRADAR TIP/);
   assert.match(tip, /Save gigs &amp; &lt;plan&gt;/);
