@@ -22,7 +22,7 @@ function fakeFetch(replies) {
   return fn;
 }
 
-const week = { total: 78, venues: 19, nights: [{ gigs: [{ n: 'Act', v: 'Whelans, Dublin' }] }] };
+const week = { from: '2026-12-21', to: '2026-12-27', total: 78, venues: 19, nights: [{ gigs: [{ n: 'Act', v: 'Whelans, Dublin' }] }] };
 
 test('Facebook is live only on a live Instagram run with FB_POSTING_ENABLED exactly "true"', () => {
   assert.strictEqual(fb.isFbLive({ igLive: true, enabled: 'true' }), true);
@@ -67,7 +67,7 @@ test('no Page id or token: the client refuses to start', () => {
 
 test('Facebook caption: no @handles, same first line, link and hashtags', () => {
   const c = handles.facebookCaption(week);
-  assert.match(c, /^Week ahead in Dublin: 78 gigs across 19 venues/);
+  assert.match(c, /^78 gigs in Dublin, Mon 21 – Sun 27 Dec, across 19 venues\. A few picks for each night\.\n\nFull listings/);
   assert.match(c, /gigradar\.ie/);
   assert.doesNotMatch(c, /(^|\s)@\w/);
 });

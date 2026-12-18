@@ -169,16 +169,21 @@ test('slide tags: one per handle, positions passed through, none without a handl
 
 test('caption: line, mentions, link, hashtags; under 2,200 characters', () => {
   const t = { acts: new Map([['beoga', 'beogamusic']]), venues: new Map() };
-  const week = { total: 70, venues: 19, nights: [{ gigs: [{ n: 'Beoga', v: 'V' }] }] };
+  const week = { from: '2026-12-21', to: '2026-12-27', total: 70, venues: 19, nights: [{ gigs: [{ n: 'Beoga', v: 'V' }] }] };
   const c = handles.carouselCaption(t, week);
-  assert.match(c, /^Week ahead in Dublin: 70 gigs across 19 venues/);
+  assert.match(c, /^70 gigs in Dublin, Mon 21 – Sun 27 Dec, across 19 venues\. A few picks for each night\.\n\n/);
+  // one gig, one venue, a week that crosses a month
+  const one = { ...week, from: '2026-12-28', to: '2027-01-03', total: 1, venues: 1 };
+  for (const text of [handles.carouselCaption(t, one), handles.facebookCaption(one)]) {
+    assert.match(text, /^1 gig in Dublin, Mon 28 Dec – Sun 3 Jan, across 1 venue\. A few picks for each night\.\n\n/);
+  }
   assert.match(c, /@beogamusic/);
   assert.match(c, /Full listings: gigradar\.ie/);
   assert.match(c, /#DublinGigs #LiveMusicDublin #Dublin$/);
   const many = { acts: new Map(), venues: new Map() };
   const gigs = Array.from({ length: 60 }, (_, i) => ({ n: `act${i}`, v: 'V' }));
   gigs.forEach((x, i) => many.acts.set(`act${i}`, `handle_${i}`));
-  const c2 = handles.carouselCaption(many, { total: 60, venues: 1, nights: [{ gigs }] });
+  const c2 = handles.carouselCaption(many, { from: '2026-12-21', to: '2026-12-27', total: 60, venues: 1, nights: [{ gigs }] });
   assert.ok((c2.match(/@/g) || []).length <= 20);
   assert.ok(c2.length <= handles.MAX_CAPTION);
 });
@@ -208,6 +213,8 @@ test('HTML: names are escaped and emoji left out', () => {
   const cover = render.coverHtml({ from: '2026-12-28', to: '2027-01-03', total: 70, venues: 19 });
   assert.match(cover, /<h1>70 gigs<br>in Dublin<\/h1>/);
   assert.ok(!cover.includes('Week ahead'));
+  assert.match(cover, /<p class="sum">Across 19 venues\. A few picks, night by night\.<\/p>/);
+  assert.match(render.coverHtml({ from: '2026-12-21', to: '2026-12-27', total: 2, venues: 1 }), />Across 1 venue\. A few picks, night by night\.</);
   assert.match(render.coverHtml({ from: '2026-12-21', to: '2026-12-27', total: 1, venues: 1 }), /<h1>1 gig<br>in Dublin<\/h1>/);
   assert.match(cover, /Mon 28 Dec – Sun 3 Jan/);
   const tip = render.tipHtml('Save gigs & <plan>');

@@ -25,7 +25,7 @@ function fakeFetch(replies) {
 const OK = { code: 'ok', message: '', log_id: 'L' };
 const ROTATED = { access_token: 'AT-new', refresh_token: 'RT-new-789', expires_in: 86400, refresh_expires_in: 31536000, scope: 'user.info.basic,video.upload', token_type: 'Bearer' };
 const mk = (f, extra = {}) => tt.client({ clientKey: 'CK', clientSecret: SECRET, refreshToken: REFRESH, fetch: f, sleep: noSleep, mask: () => {}, ...extra });
-const week = { total: 78, venues: 19, nights: [{ gigs: [{ n: 'Act', v: 'Whelans, Dublin' }] }] };
+const week = { from: '2026-12-21', to: '2026-12-27', total: 78, venues: 19, nights: [{ gigs: [{ n: 'Act', v: 'Whelans, Dublin' }] }] };
 const slides = [{ url: 'https://gigradar-ie.github.io/gigradar-social/2026-12-19/carousel-101500-01.jpg' }, { url: 'https://gigradar-ie.github.io/gigradar-social/2026-12-19/carousel-101500-02.jpg' }];
 const ENV = { TIKTOK_UPLOAD_ENABLED: 'true', TIKTOK_CLIENT_KEY: 'CK', TIKTOK_CLIENT_SECRET: SECRET, TIKTOK_REFRESH_TOKEN: REFRESH, TIKTOK_SECRET_WRITER: 'WR', GITHUB_REPOSITORY: 'gigradar-ie/gigradar-social' };
 const KEY = 'carousel:2026-12-21';
@@ -170,7 +170,7 @@ test('run: refresh, save the new refresh token, send with the Facebook caption, 
   assert.deepStrictEqual(saved[0], { token: 'RT2', repo: 'gigradar-ie/gigradar-social', writer: 'WR' });
   assert.strictEqual(log[2][1], 'AT');
   assert.strictEqual(log[2][2], 2);
-  assert.match(log[2][3], /^Week ahead in Dublin: 78 gigs across 19 venues/);
+  assert.match(log[2][3], /^78 gigs in Dublin, Mon 21 – Sun 27 Dec, across 19 venues\. A few picks for each night\.\n\nFull listings/);
   assert.doesNotMatch(log[2][3], /(^|\s)@\w/);
   assert.strictEqual(rec['tt-carousel:2026-12-21'].id, 'P1');
   assert.strictEqual(rec['tt-carousel:2026-12-21'].status, 'SEND_TO_USER_INBOX');
