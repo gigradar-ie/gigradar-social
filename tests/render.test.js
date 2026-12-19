@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const render = require('../lib/render');
+const handles = require('../lib/handles');
 
 let browserOk = false;
 try { browserOk = fs.existsSync(require('playwright').chromium.executablePath()); } catch { browserOk = false; }
@@ -263,6 +264,44 @@ test('no start time shows "TBC", sorted last: Story main rows, small print and c
   const { nights } = sel.weekPick([noTime(0), mk(1), mk(2)], '2026-12-09');
   assert.deepStrictEqual(bigTimes(render.nightHtml(nights[0], 2, 3)), ['18:10', '18:20', 'TBC']);
 });
+
+// Every status the site's data can carry, and whether a gig with it is posted. offsale = sold out or off sale.
+const POSTED = { onsale: true, rescheduled: true, cancelled: false, postponed: false, offsale: false };
+for (const [status, posted] of Object.entries(POSTED)) {
+  const odd = (i) => ({ ...mk(i), n: 'Odd One', status });
+  const is = posted ? 'in' : 'left out';
+
+  test(`status ${status}: ${is} - Story main rows, small print, "+ N more" and headline`, () => {
+    const story = (gigs) => { const p = sel.storyPick(gigs, '2026-12-16', { sizes: SIZES }); return { p, html: render.storyHtml(p) }; };
+    const others = (n) => Array.from({ length: n }, (_, i) => mk(i + 1));
+    // main rows: venue 0 is large, so this gig gets a main row if it is allowed at all
+    const main = story([odd(0), ...others(5)]);
+    assert.strictEqual(main.p.gigs.some((g) => g.n === 'Odd One'), posted);
+    assert.strictEqual(main.html.includes('Odd One'), posted);
+    assert.match(main.html, posted ? /6 gigs in Dublin tonight/ : /5 gigs in Dublin tonight/);
+    // small print: venues 1-8 are large or medium and take the 6 main rows; venue 9 is small
+    const small = story([...others(8), odd(9)]);
+    assert.strictEqual(smallLines(small.html).some((l) => l.includes('Odd One')), posted);
+    assert.strictEqual(smallLines(small.html).length, posted ? 3 : 2);
+    // "+ N more": 6 rows + 8 small lines = 14, so the 16 others leave 2, and this gig makes it 3
+    const more = story([...others(16), odd(17)]);
+    assert.strictEqual(footText(more.html), `+ ${posted ? 3 : 2} more · Link in bio ↗`);
+    assert.match(more.html, posted ? /17 gigs in Dublin tonight/ : /16 gigs in Dublin tonight/);
+  });
+
+  test(`status ${status}: ${is} - carousel slide, its "+ N more", the cover count and the caption count (TikTok uses the same)`, () => {
+    const week = (gigs) => sel.weekPick(gigs, '2026-12-09');   // covers the 16th
+    const short = week([odd(0), mk(1), mk(2)]);
+    assert.strictEqual(render.nightHtml(short.nights[0], 2, 3).includes('Odd One'), posted);
+    assert.match(render.coverHtml(short), posted ? /<h1>3 gigs<br>/ : /<h1>2 gigs<br>/);
+    assert.match(handles.facebookCaption(short), posted ? /^3 gigs in Dublin/ : /^2 gigs in Dublin/);   // also the TikTok caption
+    // a full slide shows 8: the 10 others leave 2, and this gig makes it 3
+    const full = week([odd(0), ...Array.from({ length: 10 }, (_, i) => mk(i + 1))]);
+    assert.match(render.nightHtml(full.nights[0], 2, 3), posted ? /\+ 3 more/ : /\+ 2 more/);
+    // the only gig of a night: no slide for that night unless it is posted
+    assert.strictEqual(week([odd(0)]).nights.length, posted ? 1 : 0);
+  });
+}
 
 test('carousel cover: N is every gig Monday to Sunday after the filters, not only the ones on the slides', () => {
   const on = (iso, i, extra = {}) => ({ ...mk(i), iso, ...extra });

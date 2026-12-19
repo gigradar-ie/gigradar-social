@@ -34,11 +34,11 @@ test('ISO week numbers', () => {
   assert.strictEqual(s.isoWeek('2025-12-29'), 1);    // a Monday already in 2026's week 1
 });
 
-test('filters: genres theatre/comedy/panto and statuses cancelled/rescheduled/offsale are skipped, no status kept', () => {
+test('filters: genres theatre/comedy/panto and statuses cancelled/postponed/offsale are skipped, rescheduled and no status kept', () => {
   assert.strictEqual(s.showable(g('A', 'V', 'x', '20:00')), true);
   for (const genre of ['theatre', 'Comedy', 'panto']) assert.strictEqual(s.showable(g('A', 'V', 'x', '', { genres: ['rock', genre] })), false, genre);
-  for (const status of ['cancelled', 'rescheduled', 'offsale', 'Cancelled']) assert.strictEqual(s.showable(g('A', 'V', 'x', '', { status })), false, status);
-  assert.strictEqual(s.showable(g('A', 'V', 'x', '', { status: undefined })), true);
+  for (const status of ['cancelled', 'postponed', 'offsale', 'Cancelled', 'Postponed']) assert.strictEqual(s.showable(g('A', 'V', 'x', '', { status })), false, status);
+  for (const status of ['onsale', 'rescheduled', 'Rescheduled', undefined]) assert.strictEqual(s.showable(g('A', 'V', 'x', '', { status })), true, String(status));
   assert.strictEqual(s.showable(g('A', 'V', 'x', '', { genres: undefined })), true);
   assert.strictEqual(s.showable(g('', 'V', 'x', '')), false);
 });

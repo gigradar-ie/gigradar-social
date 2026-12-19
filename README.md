@@ -60,7 +60,8 @@ the GigRadar TikTok account's inbox and you tap Post in the app. Nothing is publ
 
 ## What goes on an image
 
-- Skipped: genres theatre, comedy, panto; status cancelled, rescheduled, offsale. Rows without a status are kept.
+- Skipped: genres theatre, comedy, panto; status cancelled, postponed, offsale (sold out or off sale). Rescheduled gigs and rows
+  without a status are kept.
 - Up to 8 gigs a night, sorted by time, with a fair mix of venues (one per venue before any venue gets a second;
   the venue order changes from night to night).
 - Image folders older than 14 days are deleted on each run.
