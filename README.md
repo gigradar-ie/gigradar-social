@@ -13,8 +13,9 @@ Each workflow has crons for summer and winter time, plus backup crons in case Gi
 (Story tries at 08:07, 08:23, 08:41 and 08:53, off the busy :00/:30 minutes; carousel backups at 10:45, 11:15, 12:15 and 13:15). A scheduled run goes ahead only inside its
 Dublin-time window (Story 08:00–08:59, carousel Saturday 10:15–15:59); manual runs skip the window. `social/posted.json`
 stops a second post: the Story is keyed by its date (`story:2026-12-14`), the carousel by the Monday it covers
-(`carousel:2026-12-21`), so a backup or a manual re-run in the same week stops. A live run also checks the account
-itself for a post of that kind on the run date.
+(`carousel:2026-12-21`), so a backup or a manual re-run in the same week stops. If an earlier run left images but
+no entry there, a live run also checks the account itself, counting only posts published after those images: a Story or
+carousel shared by hand before that never blocks ours.
 
 The carousel always covers the next Monday to Sunday after the run date (a run on a Monday covers the week after).
 
